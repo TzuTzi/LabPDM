@@ -32,12 +32,12 @@ fun ShakeEffect(onShake: () -> Unit) {
 
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
-                // how many times stronger than gravity the phone is being pushed (1 = at rest)
+                // total push on the phone in m/s² (a phone at rest reads about 9.8, gravity)
                 val force = sqrt(
                     event.values[0] * event.values[0] +
                             event.values[1] * event.values[1] +
                             event.values[2] * event.values[2]
-                ) / SensorManager.GRAVITY_EARTH
+                )
                 val now = SystemClock.elapsedRealtime()
                 // one shake can give many readings, so wait before counting another one
                 if (force > SHAKE_FORCE && now - lastShake > SHAKE_PAUSE_MS) {
@@ -80,5 +80,6 @@ fun ShakeEffect(onShake: () -> Unit) {
     }
 }
 
-private const val SHAKE_FORCE = 2.5f
+// in m/s²
+private const val SHAKE_FORCE = 10f
 private const val SHAKE_PAUSE_MS = 1500L

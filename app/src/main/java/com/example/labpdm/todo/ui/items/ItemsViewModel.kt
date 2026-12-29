@@ -44,13 +44,13 @@ class ItemsViewModel(
         viewModelScope.launch {
             itemRepository.lastSync.collect { uiState = uiState.copy(lastSync = it) }
         }
-        // while the phone is online, the server list is read again every 5 seconds
+        // while the phone is online, the server list is read again every AUTO_SYNC_SECONDS seconds
         viewModelScope.launch {
             networkMonitor.isOnline.collectLatest { online ->
                 uiState = uiState.copy(isOnline = online)
                 while (online) {
                     refresh()
-                    delay(5000)
+                    delay(AUTO_SYNC_SECONDS * 1000)
                 }
             }
         }
@@ -84,3 +84,6 @@ class ItemsViewModel(
         }
     }
 }
+
+// slow on purpose, so the automatic sync can be watched; lower it for a faster refresh
+private const val AUTO_SYNC_SECONDS = 30L
