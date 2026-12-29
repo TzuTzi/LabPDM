@@ -28,42 +28,51 @@ class ItemViewModel(private val itemId: String?, private val itemRepository: Ite
         Log.d(TAG, "init")
     }
 
+    // empty until the to-do is read from the database
     var uiState: ItemUiState by mutableStateOf(
         ItemUiState(
             itemId = itemId,
-            item = itemRepository.getItem(itemId)?.copy() ?: Todo(
-                id = null,
-                task = "",
-                dueDate = null,
-                version = 0,
-                done = false
-            )
+            item = Todo(id = null, task = "", dueDate = null, version = 0, done = false)
         )
     )
         private set
 
     init {
-        // not in the cache, for example after Android restarted the app
-        if (itemId != null && uiState.item.id == null) loadItem(itemId)
+        if (itemId != null) loadItem(itemId)
     }
 
     private fun loadItem(id: String) {
         viewModelScope.launch {
             uiState = uiState.copy(submitResult = Result.Loading)
             uiState = try {
-                uiState.copy(item = itemRepository.load(id), submitResult = null)
+                val item = itemRepository.getItem(id) ?: itemRepository.load(id)
+                uiState.copy(item = item, submitResult = null)
             } catch (e: Exception) {
                 uiState.copy(submitResult = Result.Error(e))
             }
         }
     }
 
-    fun saveOrUpdateItem(text: String) {
+    // Saved in the database at once; it is sent to the server in the background.
+    fun saveOrUpdateItem(
+        text: String,
+        done: Boolean,
+        dueDate: String?,
+        latitude: Double?,
+        longitude: Double?,
+    ) {
         viewModelScope.launch {
             Log.d(TAG, "saveOrUpdateItem...")
             try {
                 uiState = uiState.copy(submitResult = Result.Loading)
-                val item = uiState.item.copy(task = text)
+                val item = uiState.item.copy(
+                    task = text,
+                    done = done,
+                    dueDate = dueDate,
+                    // the server wants both or neither
+                    latitude = if (longitude == null) null else latitude,
+                    longitude = if (latitude == null) null else longitude
+                )
                 val savedItem: Todo = if (itemId == null) {
                     itemRepository.save(item)
                 } else {

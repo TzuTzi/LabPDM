@@ -6,9 +6,10 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 object Api {
-    // The PC running the server. From an emulator you can use "http://10.0.2.2:3003/api/".
+    // 10.0.2.2 is how the emulator reaches the PC running the server.
+    // On a physical phone use the PC's network address: "http://192.168.1.131:3003/api/".
     // A new address must also be added to res/xml/network_security_config.xml.
-    private const val URL = "http://192.168.1.131:3003/api/"
+    private const val URL = "http://10.0.2.2:3003/api/"
 
     // set by AppContainer
     var tokenStore: TokenStore? = null
@@ -27,7 +28,8 @@ object Api {
         }
         .build()
 
-    private val gson = GsonBuilder().create()
+    // nulls are sent too, otherwise the server would keep a due date the user cleared
+    private val gson = GsonBuilder().serializeNulls().create()
 
     val retrofit: Retrofit = Retrofit.Builder()
         .baseUrl(URL)
